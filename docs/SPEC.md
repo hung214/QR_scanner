@@ -150,8 +150,8 @@
 
 ### B4. 打包、安全與文件
 
-- [~] **B4.1 打包**：macOS `.app`（本機建置驗證）；Windows `.exe`（GitHub Actions windows runner 驗證）
-  - 證據（2026-12-01）：本機 `✓ Built build/macos/Build/Products/Release/desktop_agent.app`（43MB）；CI `.github/workflows/desktop.yml` 推 `desktop-v*` tag → Windows+macOS 雙平台建置 → 自動建立 GitHub Release 附 zip（首次觸發待 runner 實跑）
+- [x] **B4.1 打包**：macOS `.app`（本機建置驗證）；Windows `.exe`（GitHub Actions windows runner 驗證）
+  - 證據（2026-12-02）：CI `.github/workflows/desktop.yml` 於 `desktop-v0.1.0` tag 全綠（build-windows ✓、build-macos ✓、release ✓），GitHub Release <https://github.com/hung214/QR_scanner/releases/tag/desktop-v0.1.0> 附 `desktop_agent-macos.zip`（17MB）與 `desktop_agent-windows.zip`（11MB）；本機 macOS Release build 亦驗證通過（43MB .app）
 - [~] **B4.2 安全**：配對 token 必填、未驗證連線不推送、僅監聽必要介面
   - 證據（2026-12-01）：整合測試（錯 token 拒絕、未配對訊息拒絕、單設備限制、5 次鎖定）+ 監聽位址可設 127.0.0.1
 - [~] **B4.3 文件**：安裝步驟、macOS 輔助使用授權教學、Cloudflare Tunnel 設定、疑難排解
