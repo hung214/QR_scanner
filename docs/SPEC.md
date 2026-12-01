@@ -101,9 +101,12 @@
 ### A5. 品質驗證
 
 - [x] **A5.1** `flutter analyze` 0 錯誤
-  - 證據（2026-12-01）：`No issues found!`（根專案 / packages/protocol / apps/desktop_agent 三處皆 0）
+  - 證據（2026-12-02）：`No issues found!`（根專案 / packages/protocol / apps/desktop_agent 三處皆 0）
 - [x] **A5.2** `flutter test` 全綠
-  - 證據（2026-12-01）：根專案 `+19: All tests passed!`；protocol `+14`；desktop_agent `+24`（含 7 個真實 socket 整合測試）
+  - 證據（2026-12-02）：根專案 VM 19（資料層）+ **真實 Chrome 10（頁面層，`--platform chrome`，含 zh-Hant 迴歸測試）**；protocol 14；desktop_agent 24（含 7 個真實 socket 整合測試）
+  - **真機根因修復紀錄（2026-12-02）**：zh-Hant 裝置全頁面灰屏 →
+    `DefaultMaterialLocalizations` 僅支援 en，改用 `flutter_localizations`
+    （GlobalMaterialLocalizations）；新增 zh-Hant 迴歸測試防再犯
 - [ ] **A5.3 真機驗證清單**（每次部署後執行並記錄結果）：
   - [ ] iPhone Safari：掃描 QR／一維、結果 Dialog、複製（測試日期／裝置：____）
   - [ ] iPhone PWA（加入主畫面）：相機權限、背景前景恢復、預覽尺寸正常（____）
