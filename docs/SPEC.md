@@ -92,11 +92,11 @@
 - [x] **A4.1 manifest**：zh-Hant、standalone、全套圖示（192/512/maskable/apple-touch）
   - 證據（2026-12-01）：`flutter build web` 產物含 `manifest.json`（lang=zh-Hant、display=standalone、icons 4 件）、`icons/`（Icon-192/512、maskable-192/512）、`favicon.png`、apple-touch-icon 於 index.html
 - [~] **A4.2 離線可用**：自訂 `web/sw.js`（導航與同源資源 network-first、vendor/圖示 cache-first、跨網域 runtime cache-first）；版本遞增 `VERSION` 清舊快取
-  - 證據（2026-12-01）：`web/sw.js`（VERSION v1）+ build 產物含 sw.js + index.html 註冊；**離線行為待 A5.3 飛航模式驗證**
+  - 證據（2026-12-01）：`web/sw.js`（VERSION v1）+ build 產物含 sw.js + index.html 註冊；線上 sw.js HTTP 200；**離線行為待 A5.3 飛航模式驗證**
 - [~] **A4.3 zxing-wasm 本地打包**：`web/assets/vendor/zxing-wasm/`（index.js + zxing_reader.wasm，v3.1.6）；index.html 以同 id script 阻斷 CDN 載入 + `setZXingModuleOverrides` 覆寫 wasm 路徑
-  - 證據（2026-12-01）：mobile_scanner 7.5.0 源碼確認 scriptId=`mobile-scanner-zxing-wasm`、版本 3.1.6；build 產物含兩檔（37,951 / 946,860 bytes）；**實際 wasm 載入待 A5.3 / 線上資源 200 驗證**
-- [ ] **A4.4 部署**：`./scripts/deploy_web.sh`（base-href `/QR_scanner/`，`--pwa-strategy=none`，gh-pages 分支）
-  - 證據（2026-12-01）：腳本含建置 + 產物檢查 + orphan-commit 強推 gh-pages；**待實際部署驗證後升 [x]**
+  - 證據（2026-12-01）：mobile_scanner 7.5.0 源碼確認 scriptId=`mobile-scanner-zxing-wasm`、版本 3.1.6；build 產物含兩檔（37,951 / 946,860 bytes）且線上 HTTP 200；**實際 wasm 載入待 A5.3 驗證**
+- [x] **A4.4 部署**：`./scripts/deploy_web.sh`（base-href `/QR_scanner/`，`--pwa-strategy=none`，gh-pages 分支）
+  - 證據（2026-12-01）：`./scripts/deploy_web.sh` 一次成功；線上 title「通用條碼掃描器」；`main.dart.js`／`manifest.json`／`sw.js`／`assets/vendor/zxing-wasm/*`／`icons/*`／`favicon.png` 全部 HTTP 200（https://hung214.github.io/QR_scanner/）
 
 ### A5. 品質驗證
 
