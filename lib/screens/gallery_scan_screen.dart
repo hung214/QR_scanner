@@ -1,6 +1,6 @@
 import 'dart:js_interop';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:web/web.dart' as web;
 
@@ -37,15 +37,20 @@ class _GalleryScanScreenState extends State<GalleryScanScreen> {
   void initState() {
     super.initState();
     // 預先注入兩個 file input（拍照 + 相簿），點擊按鈕時觸發。
-    _ensureInput(_cameraInputId, capture: true);
-    _ensureInput(_galleryInputId, capture: false);
+    // 僅 Web 環境操作 DOM（非 Web 測試／平台安全防護）。
+    if (kIsWeb) {
+      _ensureInput(_cameraInputId, capture: true);
+      _ensureInput(_galleryInputId, capture: false);
+    }
   }
 
   @override
   void dispose() {
-    for (final id in [_cameraInputId, _galleryInputId]) {
-      final el = web.document.getElementById(id);
-      el?.remove();
+    if (kIsWeb) {
+      for (final id in [_cameraInputId, _galleryInputId]) {
+        final el = web.document.getElementById(id);
+        el?.remove();
+      }
     }
     super.dispose();
   }
@@ -69,6 +74,7 @@ class _GalleryScanScreenState extends State<GalleryScanScreen> {
   }
 
   void _triggerInput(String id) {
+    if (!kIsWeb) return;
     (web.document.getElementById(id) as web.HTMLInputElement?)?.click();
   }
 
@@ -118,9 +124,11 @@ class _GalleryScanScreenState extends State<GalleryScanScreen> {
       }
     } finally {
       // 清空 input 讓同一檔案可重複選擇。
-      for (final id in [_cameraInputId, _galleryInputId]) {
-        (web.document.getElementById(id) as web.HTMLInputElement?)
-            ?.value = '';
+      if (kIsWeb) {
+        for (final id in [_cameraInputId, _galleryInputId]) {
+          (web.document.getElementById(id) as web.HTMLInputElement?)
+              ?.value = '';
+        }
       }
       if (mounted) setState(() => _decoding = false);
     }

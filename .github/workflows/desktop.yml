@@ -22,7 +22,10 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          # 與本機開發環境一致的版本（新版 Flutter 將 material.dart
+          # 標記為 deprecated 會使 analyze 失敗；升級需整體遷移 material_ui）。
+          flutter-version: 3.47.7
+          channel: ''
 
       - name: Enable Windows desktop
         run: flutter config --enable-windows-desktop
@@ -64,7 +67,9 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          # 與本機開發環境一致（見 Windows job 備註）。
+          flutter-version: 3.47.7
+          channel: ''
 
       - name: Enable macOS desktop
         run: flutter config --enable-macos-desktop

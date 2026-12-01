@@ -1,6 +1,6 @@
 name: protocol
 description: 手機掃描器與桌機代理共用的訊息模型與 JSON codec（JSON over WebSocket）。
-version: 1.0.0
+version: 0.1.0
 
 environment:
   sdk: ^3.13.0

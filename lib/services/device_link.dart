@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
 
+import 'package:flutter/foundation.dart';
 import 'package:protocol/protocol.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:web/web.dart' as web;
@@ -336,6 +337,7 @@ class DeviceLink {
   }
 
   String _defaultDeviceName() {
+    if (!kIsWeb) return '手機';
     try {
       final ua = web.window.navigator.userAgent;
       if (ua.contains('iPhone')) return 'iPhone';
