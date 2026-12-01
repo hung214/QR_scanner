@@ -43,8 +43,8 @@
 
 - [~] **A1.1 支援 13 種格式**：QR Code、Data Matrix、PDF417、Aztec + EAN-13、EAN-8、UPC-A、UPC-E、Code 128、Code 39、Code 93、Codabar、ITF
   - 證據（2026-12-01）：`lib/services/barcode_format_util.dart` `supportedFormats` 13 項；單元測試 7 案例（含數量／內容／顯示名稱）
-- [~] **A1.2 單條碼模式**：掃到即暫停 → 全螢幕結果 Dialog（格式標籤 + 內容可選取 + 複製 + 繼續掃描）→ 關閉恢復掃描
-  - 證據（2026-12-01）：`lib/screens/scan_screen.dart` `_handleResult`、`lib/widgets/result_dialog.dart`；待真機驗證
+- [~] **A1.2 單條碼模式**：掃到即暫停 → 全螢幕結果 Dialog（格式標籤 + 內容可選取 + 複製 + 繼續掃描 + 退出掃描）→ 關閉恢復掃描
+  - 證據（2026-12-01）：`lib/screens/scan_screen.dart` `_handleResult`、`lib/widgets/result_dialog.dart`；真機回報「掃描後畫面消失」已修（改為**不停相機**：僅以偵測閘門暫停，避免 Web stop() 清空 `<video>.srcObject` 導致預覽黑屏），sw v2 已部署待複驗
 - [~] **A1.3 去重視窗**：相同內容 2 秒內不重複觸發
   - 證據（2026-12-01）：`scan_screen.dart` `_dedupWindow = 2s`
 - [~] **A1.4 置中取景框（視覺）**：暗色遮罩（evenOdd 鏤空）+ 圓角括號 + 掃描線 + 成功脈衝
@@ -148,7 +148,7 @@
 ### B4. 打包、安全與文件
 
 - [~] **B4.1 打包**：macOS `.app`（本機建置驗證）；Windows `.exe`（GitHub Actions windows runner 驗證）
-  - 證據（2026-12-01）：macOS `✓ Built build/macos/Build/Products/Debug/desktop_agent.app`；Windows workflow `.github/workflows/windows.yml`（待 runner 實跑）
+  - 證據（2026-12-01）：本機 `✓ Built build/macos/Build/Products/Release/desktop_agent.app`（43MB）；CI `.github/workflows/desktop.yml` 推 `desktop-v*` tag → Windows+macOS 雙平台建置 → 自動建立 GitHub Release 附 zip（首次觸發待 runner 實跑）
 - [~] **B4.2 安全**：配對 token 必填、未驗證連線不推送、僅監聽必要介面
   - 證據（2026-12-01）：整合測試（錯 token 拒絕、未配對訊息拒絕、單設備限制、5 次鎖定）+ 監聽位址可設 127.0.0.1
 - [~] **B4.3 文件**：安裝步驟、macOS 輔助使用授權教學、Cloudflare Tunnel 設定、疑難排解

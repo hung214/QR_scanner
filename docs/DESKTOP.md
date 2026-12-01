@@ -6,9 +6,35 @@
 
 ## 1. 安裝
 
+### 取得程式（兩種方式）
+
+**方式 A — GitHub Releases 下載（推薦）**
+
+1. 到 <https://github.com/hung214/QR_scanner/releases>。
+2. 下載對應平台的 zip：
+   - `desktop_agent-macos.zip`（內含 `desktop_agent.app`）
+   - `desktop_agent-windows.zip`（內含 `desktop_agent.exe` 與 DLL）
+3. 解壓縮後依下方平台步驟安裝。
+
+> **macOS 未簽署提示**：zip 內的 app 未經 Apple 公證，第一次開啟若被 Gatekeeper 擋下，
+> 在 app 上**按右鍵 → 打開**（不要直接雙擊），或終端機執行
+> `xattr -cr /Applications/desktop_agent.app` 後再開。
+>
+> **Windows 未簽署提示**：SmartScreen 提示時點「更多資訊 → 仍要執行」。
+
+**方式 B — 從原始碼建置**
+
+```bash
+git clone git@github.com:hung214/QR_scanner.git
+cd QR_scanner/apps/desktop_agent
+flutter pub get
+flutter build macos --release    # macOS（產物：build/macos/Build/Products/Release/desktop_agent.app）
+# Windows 上：flutter build windows --release
+```
+
 ### macOS
 
-1. 取得 `desktop_agent.app`（本機建置：`cd apps/desktop_agent && flutter build macos --release`，產物在 `build/macos/Build/Products/Release/desktop_agent.app`）。
+1. 取得 `desktop_agent.app`（Releases 下載或本機建置）。
 2. 將 `.app` 拖入「應用程式」資料夾。
 3. 第一次開啟若顯示「無法驗證開發者」：系統設定 → 隱私權與安全性 → 點「仍要開啟」。
 

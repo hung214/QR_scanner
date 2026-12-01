@@ -36,8 +36,12 @@ class _ScanScreenState extends State<ScanScreen> {
   /// C-2：唯一的 controller 實例；null = 尚未啟動。
   MobileScannerController? _controller;
 
-  /// 相機是否已啟動（掃描中）。
+  /// 偵測是否進行中（結果 Dialog 開啟期間為 false，但相機不停止）。
   bool _isScanning = false;
+
+  /// 相機串流是否存活（stop 後為 false；與 _isScanning 分開追蹤，
+  /// 因為結果 Dialog 期間偵測暫停但相機仍運作）。
+  bool _cameraActive = false;
 
   /// 啟動流程進行中（防止重複點擊）。
   bool _isStarting = false;
@@ -87,9 +91,9 @@ class _ScanScreenState extends State<ScanScreen> {
             AppLifecycleState.hidden ||
             AppLifecycleState.paused ||
             AppLifecycleState.detached:
-        if (_isScanning) {
+        if (_cameraActive) {
           _needsRestartOnResume = true;
-          _stopCamera(showUi: false);
+          _stopCamera();
         }
       case AppLifecycleState.resumed:
         if (_needsRestartOnResume && !_dialogOpen) {
@@ -129,6 +133,7 @@ class _ScanScreenState extends State<ScanScreen> {
       setState(() {
         _isScanning = true;
         _isStarting = false;
+        _cameraActive = true;
       });
       // A2.7：iOS Safari 啟動後穩定預覽。
       await stabilizePreview();
@@ -142,6 +147,7 @@ class _ScanScreenState extends State<ScanScreen> {
       setState(() {
         _isScanning = false;
         _isStarting = false;
+        _cameraActive = false;
         _torchSupported = false;
         _zoomRange = null;
       });
@@ -157,12 +163,13 @@ class _ScanScreenState extends State<ScanScreen> {
       setState(() {
         _isScanning = false;
         _isStarting = false;
+        _cameraActive = false;
       });
     }
   }
 
-  /// 停止相機（同一 controller stop，不 dispose）。
-  Future<void> _stopCamera({bool showUi = true}) async {
+  /// 停止相機（同一 controller stop，不 dispose；釋放串流）。
+  Future<void> _stopCamera() async {
     try {
       // 停止前先關閉補光燈，避免殘留。
       if (_torchOn) {
@@ -173,7 +180,12 @@ class _ScanScreenState extends State<ScanScreen> {
     } catch (_) {
       // 已停止或未初始化，忽略。
     }
-    if (mounted) setState(() => _isScanning = false);
+    if (mounted) {
+      setState(() {
+        _isScanning = false;
+        _cameraActive = false;
+      });
+    }
   }
 
   /// A2.3/A2.4：偵測補光燈與變焦能力（不支援則不顯示按鈕）。
@@ -248,20 +260,40 @@ class _ScanScreenState extends State<ScanScreen> {
     // B3.4 已配對則推送到桌機代理。
     DeviceLink.instance.sendScan(record);
 
-    // A1.2 暫停掃描 → 全螢幕結果 Dialog。
+    // A1.2 暫停「偵測」→ 全螢幕結果 Dialog。
+    // **不停相機**：mobile_scanner Web 的 stop() 會釋放串流並清空
+    // `<video>.srcObject` → 預覽黑掉（「畫面不見了」bug）；
+    // 維持串流存活，僅以 _isScanning/_dialogOpen 閘門停止辨識，
+    // 預覽凍結在 Dialog 後方，關閉後無需重建（更徹底符合 C-2）。
     _dialogOpen = true;
-    await _stopCamera(showUi: false);
     if (!mounted) return;
     setState(() => _isScanning = false);
     await showScanResultDialog(
       context,
       content: content,
       formatCode: formatCode,
-      onResume: () {
+      onResume: _resumeDetection,
+      onExit: () {
         _dialogOpen = false;
-        _startCamera();
+        // 退出掃描：關閉掃描頁回主畫面（controller 於 dispose 釋放）。
+        if (mounted && Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
       },
     );
+  }
+
+  /// 恢復偵測（結果 Dialog 的「繼續掃描」）。
+  ///
+  /// 相機串流仍在（_cameraActive）→ 只恢復偵測旗標；
+  /// 若串流已被釋放（如 Dialog 期間曾進背景）→ 走完整啟動流程。
+  void _resumeDetection() {
+    _dialogOpen = false;
+    if (_cameraActive) {
+      if (mounted) setState(() => _isScanning = true);
+    } else {
+      _startCamera();
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -311,11 +343,18 @@ class _ScanScreenState extends State<ScanScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('掃描條碼'),
+        leading: IconButton(
+          icon: const Icon(Icons.home_outlined),
+          tooltip: '回主畫面',
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         actions: [
           if (_controller != null)
             TextButton(
-              onPressed: _isScanning ? () => _stopCamera() : _startCamera,
-              child: Text(_isScanning ? '停止' : '啟動'),
+              onPressed: _cameraActive
+                  ? () => _stopCamera()
+                  : _startCamera,
+              child: Text(_cameraActive ? '停止' : '啟動'),
             ),
         ],
       ),

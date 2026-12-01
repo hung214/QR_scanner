@@ -5,18 +5,20 @@ import '../services/barcode_format_util.dart';
 
 /// 掃描結果全螢幕 Dialog（A1.2）。
 ///
-/// 內容：格式標籤 + 可選取內容 + 複製 + 「繼續掃描」。
-/// 關閉時回呼 [onResume]（由呼叫端恢復相機）。
+/// 內容：格式標籤 + 可選取內容 + 複製 + 「繼續掃描」+「退出掃描」。
+/// [onResume]：繼續掃描（恢復偵測）；[onExit]：退出掃描頁（回主畫面），
+/// 未提供時「退出掃描」僅關閉 Dialog。
 Future<void> showScanResultDialog(
   BuildContext context, {
   required String content,
   required String formatCode,
   required VoidCallback onResume,
+  VoidCallback? onExit,
 }) {
   return showDialog<void>(
     context: context,
     barrierDismissible: false,
-    barrierColor: Colors.black87,
+    barrierColor: Colors.black54,
     builder: (context) => PopScope(
       canPop: false,
       child: Dialog(
@@ -25,6 +27,7 @@ Future<void> showScanResultDialog(
           content: content,
           formatCode: formatCode,
           onResume: onResume,
+          onExit: onExit,
         ),
       ),
     ),
@@ -35,11 +38,13 @@ class _ResultCard extends StatelessWidget {
   final String content;
   final String formatCode;
   final VoidCallback onResume;
+  final VoidCallback? onExit;
 
   const _ResultCard({
     required this.content,
     required this.formatCode,
     required this.onResume,
+    this.onExit,
   });
 
   @override
@@ -120,6 +125,16 @@ class _ResultCard extends StatelessWidget {
               },
               icon: const Icon(Icons.qr_code_scanner_rounded),
               label: const Text('繼續掃描'),
+            ),
+            const SizedBox(height: 12),
+            // 退出掃描（回主畫面）
+            TextButton.icon(
+              onPressed: () {
+                Navigator.of(context).pop();
+                onExit?.call();
+              },
+              icon: const Icon(Icons.close_rounded),
+              label: const Text('退出掃描'),
             ),
           ],
         ),
