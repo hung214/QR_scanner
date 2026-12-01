@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <!--
+    base href 由 `flutter build --base-href=/QR_scanner/` 替換。
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="通用條碼掃描器 — 掃描 QR Code 與一維條碼，支援離線使用">
+  <meta name="theme-color" content="#2E6BE6">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="條碼掃描器">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>通用條碼掃描器</title>
+  <link rel="manifest" href="manifest.json">
+
+  <!--
+    A4.3 zxing-wasm 本地打包：
+    mobile_scanner 的 Web 實作會注入
+    `<script id="mobile-scanner-zxing-wasm" src="https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.6/dist/iife/reader/index.js">`，
+    但載入前若 DOM 已存在**同 id** script，即跳過 CDN 載入。
+    這裡以同 id 指向本地 vendor 版本，離線首次掃描可用。
+
+    zxing-wasm IIFE 預設把 wasm 指到 fastly.jsdelivr.net（locateFile 寫死），
+    載入後立即呼叫 `setZXingModuleOverrides` 覆寫為本地路徑
+    （wasm 為延遲載入，在首次 readBarcodes 前覆寫即可生效）。
+  -->
+  <script id="mobile-scanner-zxing-wasm" src="assets/vendor/zxing-wasm/index.js"></script>
+  <script>
+    (function () {
+      try {
+        var script = document.getElementById('mobile-scanner-zxing-wasm');
+        var wasmDir = new URL('.', script.src).href;
+        window.ZXingWASM.setZXingModuleOverrides({
+          locateFile: function (path) { return wasmDir + path; },
+        });
+      } catch (e) {
+        console.warn('zxing-wasm overrides failed:', e);
+      }
+    })();
+  </script>
+</head>
+<body>
+  <script src="flutter_bootstrap.js" async></script>
+  <!--
+    A4.2 離線可用：註冊自訂 Service Worker
+    （Flutter 3.4x 已棄用內建 SW；build 使用 --pwa-strategy=none）。
+  -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function (e) {
+          console.warn('Service Worker 註冊失敗：', e);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
