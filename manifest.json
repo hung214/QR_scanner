@@ -1,0 +1,39 @@
+{
+  "name": "通用條碼掃描器",
+  "short_name": "條碼掃描器",
+  "description": "掃描 QR Code 與一維／二維條碼，支援離線使用與拍照辨識",
+  "lang": "zh-Hant",
+  "dir": "ltr",
+  "display": "standalone",
+  "orientation": "portrait",
+  "start_url": ".",
+  "scope": "./",
+  "background_color": "#FFFFFF",
+  "theme_color": "#2E6BE6",
+  "icons": [
+    {
+      "src": "icons/Icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/Icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/Icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/Icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
