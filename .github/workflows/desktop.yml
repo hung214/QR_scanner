@@ -1,7 +1,7 @@
 name: Build Desktop Agent (Windows + macOS)
 
-# B4.1：桌機端打包。推 desktop-v* tag 或手動觸發 →
-# Windows + macOS 雙平台建置 → 自動建立 GitHub Release 並附上 zip。
+# B4.1：桌機端打包。推 desktop-vX.Y.Z tag 或手動觸發 →
+# Windows Setup.exe + macOS DMG（檔名含版本號）→ 自動建立 GitHub Release。
 on:
   workflow_dispatch:
   push:
@@ -27,6 +27,17 @@ jobs:
           flutter-version: 3.47.7
           channel: ''
 
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME#desktop-v}"
+          if [ "$TAG" = "$GITHUB_REF_NAME" ] || [ -z "$TAG" ]; then
+            TAG=$(grep '^version:' pubspec.yaml | head -1 | cut -d' ' -f2 | cut -d'+' -f1)
+          fi
+          echo "version=$TAG" >> "$GITHUB_OUTPUT"
+          echo "版本：$TAG"
+
       - name: Enable Windows desktop
         run: flutter config --enable-windows-desktop
 
@@ -42,19 +53,26 @@ jobs:
       - name: Build Windows release
         run: flutter build windows --release
 
-      - name: Package zip
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Compile installer
         shell: pwsh
+        env:
+          APP_VERSION: ${{ steps.ver.outputs.version }}
         run: |
-          $src = "build/windows/x64/runner/Release"
-          if (-not (Test-Path $src)) { $src = "build/windows/runner/Release" }
-          if (-not (Test-Path "$src/desktop_agent.exe")) { throw "desktop_agent.exe not found" }
-          Compress-Archive -Path "$src/*" -DestinationPath "$env:GITHUB_WORKSPACE/desktop_agent-windows.zip"
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = "C:\Program Files\Inno Setup 6\ISCC.exe" }
+          & $iscc /DAppVersion=$env:APP_VERSION windows\packaging\barcode_agent.iss
+          $out = "windows\packaging\BarcodeAgent-$env:APP_VERSION-windows-setup.exe"
+          if (-not (Test-Path $out)) { throw "installer not found: $out" }
+          Write-Host "Installer OK: $out"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: desktop_agent-windows
-          path: desktop_agent-windows.zip
+          name: BarcodeAgent-setup
+          path: apps/desktop_agent/windows/packaging/BarcodeAgent-*-windows-setup.exe
           if-no-files-found: error
 
   build-macos:
@@ -71,6 +89,17 @@ jobs:
           flutter-version: 3.47.7
           channel: ''
 
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME#desktop-v}"
+          if [ "$TAG" = "$GITHUB_REF_NAME" ] || [ -z "$TAG" ]; then
+            TAG=$(grep '^version:' pubspec.yaml | head -1 | cut -d' ' -f2 | cut -d'+' -f1)
+          fi
+          echo "version=$TAG" >> "$GITHUB_OUTPUT"
+          echo "版本：$TAG"
+
       - name: Enable macOS desktop
         run: flutter config --enable-macos-desktop
 
@@ -86,17 +115,28 @@ jobs:
       - name: Build macOS release
         run: flutter build macos --release
 
-      - name: Package zip
+      - name: Verify entitlements (sandbox + network.server)
         run: |
-          cd build/macos/Build/Products/Release
-          test -d desktop_agent.app
-          zip -r -y "$GITHUB_WORKSPACE/desktop_agent-macos.zip" desktop_agent.app
+          codesign -d --entitlements :- build/macos/Build/Products/Release/desktop_agent.app 2>/dev/null | grep -q "network.server" || {
+            echo "缺少 network.server entitlement（Sandbox 會擋監聽）"; exit 1
+          }
+          echo "entitlements OK"
+
+      - name: Create DMG
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}"
+          STAGE=$(mktemp -d)
+          cp -R build/macos/Build/Products/Release/desktop_agent.app "$STAGE/"
+          hdiutil create -volname "BarcodeAgent $VERSION" \
+            -srcfolder "$STAGE" -ov -format UDZO \
+            "BarcodeAgent-$VERSION-macos.dmg"
+          test -f "BarcodeAgent-$VERSION-macos.dmg"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: desktop_agent-macos
-          path: desktop_agent-macos.zip
+          name: BarcodeAgent-macos
+          path: apps/desktop_agent/BarcodeAgent-*-macos.dmg
           if-no-files-found: error
 
   release:
@@ -113,6 +153,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            desktop_agent-windows.zip
-            desktop_agent-macos.zip
+            BarcodeAgent-*-windows-setup.exe
+            BarcodeAgent-*-macos.dmg
           generate_release_notes: true

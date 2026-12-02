@@ -11,6 +11,7 @@ import '../src/keyboard_simulator.dart';
 import '../src/pairing_service.dart';
 import '../src/scan_log.dart';
 import '../src/settings_store.dart';
+import '../src/system_helper.dart';
 import 'pairing_dialog.dart';
 
 /// 代理主畫面（B3.3）。
@@ -135,11 +136,29 @@ class _HomePageState extends State<HomePage> {
     }
     // 產生新配對碼。
     _pairing.regenerateToken();
-    await _server.start(
-      port: _settings.port,
-      listenLan: _settings.listenLan,
-    );
-    if (mounted) setState(() => _running = true);
+    try {
+      await _server.start(
+        port: _settings.port,
+        listenLan: _settings.listenLan,
+      );
+      if (mounted) setState(() => _running = true);
+    } catch (e) {
+      // 啟動失敗必須明確顯示原因（如 Sandbox 未授網路權限、埠被占用）。
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('服務啟動失敗'),
+          content: SelectableText('$e'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('確定'),
+            ),
+          ],
+        ),
+      );
+    }
   }
 
   Future<void> _stopServer() async {
@@ -308,6 +327,67 @@ class _HomePageState extends State<HomePage> {
             children: [
               Text('設定', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 12),
+              // 鍵盤模擬授權狀態（macOS 需「輔助使用」權限）。
+              if (Platform.isMacOS)
+                Row(
+                  children: [
+                    Icon(
+                      _accessibilityOk
+                          ? Icons.verified_rounded
+                          : Icons.gpp_bad_rounded,
+                      color: _accessibilityOk ? Colors.green : Colors.red,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _accessibilityOk ? '鍵盤模擬授權：已授權' : '鍵盤模擬授權：未授權（無法自動打字）',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ),
+                    if (!_accessibilityOk)
+                      TextButton(
+                        onPressed: () async {
+                          final ok = await SystemHelper.openAccessibilitySettings();
+                          if (ok) {
+                            _showSnack('已開啟系統設定：請在「輔助使用」加入並勾選本程式，'
+                                '完成後回到這裡按「重新檢查」');
+                          }
+                          await Future<void>.delayed(const Duration(seconds: 2));
+                          if (mounted) {
+                            setState(() {
+                              _accessibilityOk =
+                                  KeyboardSimulator.accessibilityGranted;
+                            });
+                          }
+                        },
+                        child: const Text('開啟系統設定'),
+                      ),
+                  ],
+                ),
+              if (Platform.isMacOS) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '（授權後按「重新檢查」更新狀態；未授權時僅顯示紀錄、不自動打字）',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        setState(() {
+                          _accessibilityOk =
+                              KeyboardSimulator.accessibilityGranted;
+                        });
+                      },
+                      child: const Text('重新檢查'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+              ],
               // 後綴鍵。
               Row(
                 children: [

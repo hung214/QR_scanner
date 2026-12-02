@@ -8,15 +8,14 @@
 
 ### 取得程式（兩種方式）
 
-**方式 A — GitHub Releases 下載（推薦）**
+**方式 A — GitHub Releases 下載（推薦，安裝檔）**
 
-1. 到 <https://github.com/hung214/QR_scanner/releases>。
-2. 下載對應平台的 zip：
-   - `desktop_agent-macos.zip`（內含 `desktop_agent.app`）
-   - `desktop_agent-windows.zip`（內含 `desktop_agent.exe` 與 DLL）
-3. 解壓縮後依下方平台步驟安裝。
+1. 到 <https://github.com/hung214/QR_scanner/releases>，下載**含版本號**的安裝檔：
+   - macOS：`BarcodeAgent-0.1.1-macos.dmg`（拖放安裝）
+   - Windows：`BarcodeAgent-0.1.1-windows-setup.exe`（安裝精靈，含開始選單／桌面捷徑與解除安裝）
+2. 依下方平台步驟完成安裝與授權。
 
-> **macOS 未簽署提示**：zip 內的 app 未經 Apple 公證，第一次開啟若被 Gatekeeper 擋下，
+> **macOS 未簽署提示**：app 未經 Apple 公證，第一次開啟若被 Gatekeeper 擋下，
 > 在 app 上**按右鍵 → 打開**（不要直接雙擊），或終端機執行
 > `xattr -cr /Applications/desktop_agent.app` 後再開。
 >
