@@ -80,28 +80,26 @@ flutter build macos --release    # macOS（產物：build/macos/Build/Products/R
 
 ---
 
-## 4. Cloudflare Tunnel 設定（B2.4）
+## 4. 連線方式與 Cloudflare Tunnel（B2.4）
 
-區網直連適合同一 Wi-Fi；跨網段／遠端請用 Cloudflare Tunnel（加密 `wss://`，手機端不需任何憑證）。
+**重要**：手機 PWA 是 HTTPS 頁面，瀏覽器禁止其開啟 `ws://` 連線（mixed content 政策），
+因此配對必須走 `wss://` — 由代理程式內建的 Cloudflare Tunnel 提供。
 
-### 快速 tunnel（Quick Tunnel）— 免設定、免帳號
+### 預設：自動 Quick Tunnel（零設定）
 
-```bash
-# 1. 安裝 cloudflared（macOS）
-brew install cloudflared
+- 啟動代理程式時**自動**建立 quick tunnel（App 生命週期內保持同一網址）。
+- 首次使用若偵測不到 cloudflared，會**自動下載**（約 25MB，存於 App 支援目錄），不需手動安裝。
+- 配對 QR 自動為 `wss://xxxx.trycloudflare.com?token=…`，手機掃碼即配對（同 WiFi 或外地皆可）。
+- 設定卡的「Tunnel 狀態」顯示運行狀態，失敗時可按「重新啟動」。
+- **注意**：quick tunnel 的網址每次重啟 App 會變（手機需重掃）；短時間反覆建立可能
+  觸發 Cloudflare 429 限流（App 會顯示提示，等 1–2 分鐘即可）。
 
-# 2. 把本機 8787 埠發布到公網（TCP→WS）
-cloudflared tunnel --url ws://localhost:8787
-```
+### 進階：具名 tunnel（固定網址、永不重掃）
 
-- 執行後會輸出一組 `https://xxxx-xxxx.trycloudflare.com`（**每次執行網址都會變**）。
-- 代理程式「Tunnel 主機」填入 `xxxx-xxxx.trycloudflare.com` → 重新啟動服務 → 顯示 QR（此時為 `wss://`）。
-- 手機掃碼配對，之後自動重連。**注意：cloudflared 重啟後網址會變，手機需重掃。**
-
-### 具名 tunnel（Named Tunnel）— 固定網址、完全自動
+需要 Cloudflare 帳號（免費）+ 一個託管於 Cloudflare 的域名：
 
 ```bash
-# 1. 登入（需 Cloudflare 帳號）
+# 1. 登入
 cloudflared tunnel login
 
 # 2. 建立固定通道
@@ -123,6 +121,12 @@ cloudflared tunnel run barcode-agent
 ```
 
 - 代理程式「Tunnel 主機」填 `scan.example.com` → QR 恆為 `wss://scan.example.com?token=…`，重開不必重掃。
+
+### 為什麼不能純區網直連？
+
+同 WiFi 時網路層是通的，但 iOS Safari / Chrome 對「HTTPS 頁面開啟 ws://」一律攔截
+（mixed content 硬規則，無使用者設定可繞過）。純區網方案需在 iPhone 安裝本地 CA
+描述檔（mkcert）並由代理程式提供 HTTPS，維運成本高，暫不提供。
 
 ---
 
