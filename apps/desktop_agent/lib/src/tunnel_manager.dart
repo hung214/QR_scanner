@@ -241,15 +241,15 @@ class TunnelManager {
       // 之後的重試全部撞快取（實測教訓）。先等 10 秒再開始輪詢。
       final host = Uri.parse(url).host;
       await Future<void>.delayed(const Duration(seconds: 10));
-      final dnsDeadline = DateTime.now().add(const Duration(seconds: 45));
+      final dnsDeadline = DateTime.now().add(const Duration(seconds: 90));
       while (DateTime.now().isBefore(dnsDeadline)) {
         try {
           final addresses = await InternetAddress.lookup(host);
           if (addresses.isNotEmpty) return url;
         } on SocketException {
-          // DNS 尚未傳播（或負快取未過期），稍後再試。
+          // DNS 尚未傳播（實測最長可超過 60 秒），稍後再試。
         }
-        await Future<void>.delayed(const Duration(seconds: 4));
+        await Future<void>.delayed(const Duration(seconds: 5));
       }
       return url;
     } on TimeoutException {

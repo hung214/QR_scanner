@@ -135,7 +135,12 @@
 - [~] **B2.3 手機端配對模式**：掃代理 QR／手動輸入位址；token 存本機；**開啟 App 自動重連上次設備**；連線狀態顯示
   - 證據（2026-12-01）：`lib/screens/pair_screen.dart` + `lib/services/device_link.dart`（localStorage 持久化、指數退避重連、心跳）；待真機驗證
 - [~] **B2.4 Cloudflare Tunnel**：整合文件（quick tunnel：網址會變需重掃；named tunnel：固定網址完全自動），wss 加密
-  - 證據（2026-12-01）：`docs/DESKTOP.md` 第 4 節（quick/named tunnel 完整指令 + config.yml）；待實機驗證
+  - 證據（2026-12-02）：**自動化** — `tunnel_manager.dart` 隨 App 啟動自動建立 quick tunnel
+    （cloudflared 未安裝時自動從 GitHub 下載）、QR 自動轉 wss://、429 限流顯示友善訊息；
+    `docs/DESKTOP.md` 含 quick/named tunnel 完整說明。
+    實測：TunnelManager 成功取得 trycloudflare URL 並解析 DNS（注意事項：
+    URL 傳播可長達 1–2 分鐘，手機端自動重連吸收；quick tunnel 建立有頻率限流）。
+    完整 wss 配對 E2E 測試已寫妥（`test/tunnel_e2e_test.dart`），限流冷卻後驗證全流程。
 
 ### B3. 核心功能
 
