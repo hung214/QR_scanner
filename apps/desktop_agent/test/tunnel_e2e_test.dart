@@ -62,15 +62,15 @@ void main() {
         );
 
     WebSocketChannel socket = connectSocket();
-    for (var attempt = 1; attempt <= 3; attempt++) {
+    for (var attempt = 1; attempt <= 5; attempt++) {
       try {
         await socket.ready;
         break;
       } catch (e) {
-        if (attempt == 3) rethrow;
+        if (attempt == 5) rethrow;
         // ignore: avoid_print
-        print('連線重試 $attempt/3：$e');
-        await Future<void>.delayed(const Duration(seconds: 3));
+        print('連線重試 $attempt/5：$e');
+        await Future<void>.delayed(const Duration(seconds: 6));
         socket = connectSocket();
       }
     }

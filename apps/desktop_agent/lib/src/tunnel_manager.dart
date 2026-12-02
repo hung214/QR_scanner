@@ -236,19 +236,20 @@ class TunnelManager {
 
     try {
       final url = await _urlCompleter!.future.timeout(timeout);
-      // trycloudflare 的 DNS 紀錄需要數秒傳播；等它可解析再回傳，
-      // 避免手機立即掃碼時第一次連線查無主機（手機端雖有自動重連，
-      // 但 QR 生成的當下就應該是可用狀態）。
+      // trycloudflare 的 DNS 紀錄需要數秒傳播。**不要立刻查詢**——
+      // 立即查會得到 NXDOMAIN，被系統解析器負向快取約 30 秒，
+      // 之後的重試全部撞快取（實測教訓）。先等 10 秒再開始輪詢。
       final host = Uri.parse(url).host;
-      final dnsDeadline = DateTime.now().add(const Duration(seconds: 20));
+      await Future<void>.delayed(const Duration(seconds: 10));
+      final dnsDeadline = DateTime.now().add(const Duration(seconds: 45));
       while (DateTime.now().isBefore(dnsDeadline)) {
         try {
           final addresses = await InternetAddress.lookup(host);
           if (addresses.isNotEmpty) return url;
         } on SocketException {
-          // DNS 尚未傳播，稍後再試。
+          // DNS 尚未傳播（或負快取未過期），稍後再試。
         }
-        await Future<void>.delayed(const Duration(seconds: 2));
+        await Future<void>.delayed(const Duration(seconds: 4));
       }
       return url;
     } on TimeoutException {
