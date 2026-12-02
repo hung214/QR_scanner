@@ -76,11 +76,17 @@ class _PairScreenState extends State<PairScreen> {
     final ok = await action();
     if (!mounted) return;
     setState(() => _pairing = false);
+    final reason = _link.lastError;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(ok ? '配對成功！掃描結果將自動輸入到電腦' : '配對失敗，請確認代理程式已啟動且配對碼正確'),
+          content: Text(
+            ok
+                ? '配對成功！掃描結果將自動輸入到電腦'
+                : reason ?? '配對失敗，請確認代理程式已啟動且配對碼正確',
+          ),
+          duration: const Duration(seconds: 5),
         ),
       );
   }

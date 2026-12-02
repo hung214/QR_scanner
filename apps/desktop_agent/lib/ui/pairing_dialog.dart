@@ -6,6 +6,7 @@ import '../src/pairing_service.dart';
 /// 配對對話框（B2.2）。
 ///
 /// 顯示：配對 QR Code（含 token）+ 6 位配對碼 + 位址資訊。
+/// QR 為 `wss://` 時顯示 Tunnel 標記；為 `ws://` 時警告 HTTPS 頁無法直連。
 class PairingDialog extends StatelessWidget {
   /// 建構。
   const PairingDialog({
@@ -30,6 +31,7 @@ class PairingDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isWss = pairingUrl.startsWith('wss://');
     return AlertDialog(
       title: const Text('配對手機'),
       content: SizedBox(
@@ -66,9 +68,20 @@ class PairingDialog extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             SelectableText(
-              tunnelHost.isEmpty ? '區網位址：$localAddress' : 'Tunnel：$tunnelHost',
+              pairingUrl,
               style: Theme.of(context).textTheme.bodySmall,
             ),
+            if (!isWss) ...[
+              const SizedBox(height: 8),
+              Text(
+                '⚠️ 此 QR 是 ws:// — HTTPS 手機頁面無法直連，'
+                '請確認 Tunnel 已啟動（QR 應為 wss://）。',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: Colors.red),
+              ),
+            ],
           ],
         ),
       ),
@@ -83,14 +96,23 @@ class PairingDialog extends StatelessWidget {
 }
 
 /// 配對服務 + 位址工具（供 UI 組合 QR 內容）。
+///
+/// 優先順序：
+/// 1. 自動 quick tunnel（`autoTunnelUrl`，wss）
+/// 2. 手動設定的具名 tunnel（`tunnelHost`，wss）
+/// 3. 區網 ws（僅本機 HTTP 頁可用；HTTPS PWA 會被 mixed content 封鎖）
 Uri buildPairingUri({
   required PairingService pairing,
   required bool useTunnel,
   required String tunnelHost,
   required String lanAddress,
   required int port,
+  String? autoTunnelUrl,
 }) {
   final token = pairing.token ?? '';
+  if (autoTunnelUrl != null && autoTunnelUrl.isNotEmpty) {
+    return Uri.parse('$autoTunnelUrl?token=$token');
+  }
   if (useTunnel && tunnelHost.isNotEmpty) {
     return Uri(
       scheme: 'wss',

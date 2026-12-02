@@ -12,7 +12,7 @@
  * 版本更新：遞增 VERSION → 舊快取全數清除。
  * 注意：每次部署新版本都必須遞增此常數。
  */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE_NAME = `qr-scanner-${VERSION}`;
 
 const PRECACHE_URLS = [

@@ -12,7 +12,26 @@ import '../src/pairing_service.dart';
 import '../src/scan_log.dart';
 import '../src/settings_store.dart';
 import '../src/system_helper.dart';
+import '../src/tunnel_manager.dart';
 import 'pairing_dialog.dart';
+
+/// Tunnel 狀態（UI 顯示）。
+sealed class TunnelStatusState {
+  const TunnelStatusState();
+}
+
+class TunnelStarting extends TunnelStatusState {
+  const TunnelStarting();
+}
+
+class TunnelRunning extends TunnelStatusState {
+  const TunnelRunning();
+}
+
+class TunnelFailed extends TunnelStatusState {
+  const TunnelFailed(this.reason);
+  final String reason;
+}
 
 /// 代理主畫面（B3.3）。
 ///
@@ -27,6 +46,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final PairingService _pairing = PairingService();
   final AgentServer _server = AgentServer(pairing: PairingService());
+  final TunnelManager _tunnel = TunnelManager();
   final SettingsStore _settings = SettingsStore();
 
   // 注意：AgentServer 需要與 _pairing 同一實例，改在建構後注入。
@@ -34,6 +54,8 @@ class _HomePageState extends State<HomePage> {
   bool _loading = true;
   String? _clientName;
   String _lanAddress = '';
+  String? _tunnelUrl;
+  TunnelStatusState _tunnelStatus = const TunnelStarting();
   final List<ScanLogEntry> _log = [];
   StreamSubscription<LinkEvent>? _eventsSub;
   bool _accessibilityOk = true;
@@ -61,7 +83,31 @@ class _HomePageState extends State<HomePage> {
     _server.pairing = _pairing;
     _server.onScan = _onScan;
     _eventsSub = _server.events.listen(_onLinkEvent);
-    _bootstrap();
+    _bootstrap().then((_) => _initTunnel());
+    // Tunnel 跟著 App 生命週期（不隨服務啟停重建，避開 Cloudflare 429）。
+  }
+
+  /// 啟動 Cloudflare Quick Tunnel（B2.4）。
+  ///
+  /// HTTPS PWA 無法連 ws://（mixed content 政策），手機唯一可行通道
+  /// 是 wss://。首次會自動下載 cloudflared；429 限流時顯示明確訊息。
+  Future<void> _initTunnel() async {
+    if (_settings.tunnelHostname.isNotEmpty) {
+      // 具名 tunnel：使用者已設定固定主機，不需 quick tunnel。
+      return;
+    }
+    setState(() => _tunnelStatus = const TunnelStarting());
+    try {
+      final url = await _tunnel.start(_settings.port);
+      if (!mounted) return;
+      setState(() {
+        _tunnelUrl = url;
+        _tunnelStatus =
+            url == null ? const TunnelFailed('啟動逾時') : const TunnelRunning();
+      });
+    } on TunnelException catch (e) {
+      if (mounted) setState(() => _tunnelStatus = TunnelFailed(e.message));
+    }
   }
 
   Future<void> _bootstrap() async {
@@ -185,6 +231,7 @@ class _HomePageState extends State<HomePage> {
       tunnelHost: _settings.tunnelHostname,
       lanAddress: '$_lanAddress:${_settings.port}',
       port: _settings.port,
+      autoTunnelUrl: _tunnelUrl,
     );
     showDialog<void>(
       context: context,
@@ -510,7 +557,35 @@ class _HomePageState extends State<HomePage> {
                 ],
               ),
               const SizedBox(height: 12),
-              // Tunnel 主機名。
+              // Tunnel 狀態（手機配對的 wss 通道）。
+              Row(
+                children: [
+                  const SizedBox(
+                    width: 110,
+                    child: Text('Tunnel 狀態'),
+                  ),
+                  Expanded(
+                    child: Text(
+                      switch (_tunnelStatus) {
+                        TunnelRunning() =>
+                          '✅ 運行中（wss，手機可配對）',
+                        TunnelStarting() =>
+                          _tunnel.downloadProgress > 0
+                              ? '下載 cloudflared ${(_tunnel.downloadProgress * 100).toStringAsFixed(0)}%'
+                              : '啟動中…',
+                        TunnelFailed(:final reason) => '❌ $reason',
+                      },
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _initTunnel,
+                    child: const Text('重新啟動'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              // Tunnel 主機名（具名 tunnel）。
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

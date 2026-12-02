@@ -66,6 +66,9 @@ class DeviceLink {
   /// 是否已配對（有上次設備資訊即視為已配對）。
   bool get isPaired => _paired != null;
 
+  /// 最近一次配對／連線失敗的原因（UI 顯示用）。
+  String? lastError;
+
   /// 連線狀態串流。
   Stream<LinkStatus> get statusStream => _statusController.stream;
 
@@ -187,6 +190,20 @@ class DeviceLink {
     final wsUrl = device.token.isEmpty
         ? device.address
         : '${device.address}?token=${Uri.encodeComponent(device.token)}';
+
+    // **Mixed content 政策**：HTTPS 頁面（GitHub Pages PWA）被瀏覽器
+    // 禁止開啟 ws:// 連線，只有 wss:// 可行。提前攔截並給出明確原因，
+    // 避免只看到泛用的「配對失敗」。
+    if (kIsWeb &&
+        web.window.location.protocol == 'https:' &&
+        wsUrl.startsWith('ws://')) {
+      lastError =
+          'HTTPS 頁面無法連線 ws://（瀏覽器安全政策）。'
+          '請在電腦端啟用 Cloudflare Tunnel（wss）後重新配對。';
+      _setStatus(LinkStatus.unpaired);
+      return false;
+    }
+
     final completer = Completer<bool>();
 
     final web.WebSocket socket;
